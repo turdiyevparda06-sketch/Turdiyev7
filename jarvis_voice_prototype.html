@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#06111f">
+<title>JARVIS AI — Voice Prototype</title>
+<style>
+:root{--cyan:#56e6ff;--bg:#06111f;--muted:#8ba8bc}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 35%,#123c59 0,#071827 38%,#030912 78%);color:#e9faff;font-family:Arial,sans-serif;display:flex;justify-content:center;align-items:center;padding:20px}
+.app{width:min(100%,480px);text-align:center}.top{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;letter-spacing:1.5px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#54f0b0;box-shadow:0 0 10px #54f0b0;margin-right:7px}
+h1{font-size:29px;letter-spacing:7px;margin:30px 0 5px;text-shadow:0 0 18px #1688c9}.sub{font-size:10px;letter-spacing:2px;color:var(--muted)}
+.reactor{width:174px;height:174px;margin:30px auto 20px;border-radius:50%;display:grid;place-items:center;position:relative;background:radial-gradient(circle,#b8fbff 0 5%,#37c9ed 7% 12%,#0b4265 14% 23%,#061a2b 25% 38%,#1b779d 40% 42%,#06111f 44% 55%,#1d8bb0 57% 59%,#071b2b 61%);box-shadow:0 0 22px #1688c9,0 0 55px #0879aa66;animation:pulse 3s infinite}
+.reactor:before,.reactor:after{content:"";position:absolute;border:1px solid #57dfff88;border-radius:50%;inset:12px}.reactor:after{inset:27px;border-style:dashed;animation:spin 18s linear infinite}
+.core{width:43px;height:43px;border:3px solid #d8fcff;border-radius:50%;box-shadow:0 0 24px #8ff5ff;background:#c4fbff88}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{filter:brightness(1.25)}}
+.status{font-size:11px;letter-spacing:2px;color:var(--cyan);margin-bottom:15px}.panel{background:#071827bb;border:1px solid #1a6684;border-radius:14px;padding:15px;text-align:left;margin-top:12px}.pt{font-size:9px;letter-spacing:2px;color:var(--muted);margin-bottom:8px}.message{font-size:14px;line-height:1.5;min-height:35px;overflow-wrap:anywhere}
+button{border:1px solid #4bdcf8;border-radius:10px;background:linear-gradient(110deg,#0b3550,#0b2138);color:#dffaff;padding:14px;font-size:12px;letter-spacing:1px;width:100%;margin-top:12px}
+button:disabled{opacity:.5}.secondary{background:#102334;border-color:#31566b}.small{font-size:10px;color:#8ba8bc;line-height:1.5;margin-top:14px}
+</style>
+</head>
+<body>
+<main class="app">
+<div class="top"><span><i class="dot"></i>SYSTEM ONLINE</span><span>MARK 85 // VOICE TEST</span></div>
+<h1>J.A.R.V.I.S.</h1><div class="sub">PERSONAL ASSISTANT INTERFACE</div>
+<div class="reactor"><div class="core"></div></div>
+<div class="status" id="status">VOICE SYSTEM STANDBY</div>
+<section class="panel"><div class="pt">YOU SAID</div><div class="message" id="heard">Mikrofon tugmasini bosib, gapiring.</div></section>
+<section class="panel"><div class="pt">JARVIS RESPONSE</div><div class="message" id="reply">Assalomu alaykum. Ovozli sinovga tayyorman.</div></section>
+<button id="listen">🎙 MIKROFONNI YOQISH</button>
+<button class="secondary" id="speak">🔊 JAVOBNI QAYTA ESHITISH</button>
+<div class="small">Bu prototip brauzerning ovozni matnga aylantirish funksiyasidan foydalanadi. Ayrim Android brauzerlarida mikrofon tanish ishlamasligi mumkin. Mikrofon ruxsatini faqat ishonchli brauzerga bering.</div>
+</main>
+<script>
+const statusEl=document.getElementById('status'), heard=document.getElementById('heard'), reply=document.getElementById('reply');
+let lastReply='Assalomu alaykum. Ovozli sinovga tayyorman.';
+function say(text){
+ lastReply=text; reply.textContent=text;
+ if('speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='uz-UZ';u.rate=0.95;speechSynthesis.speak(u);}
+}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const listen=document.getElementById('listen');
+if(!SR){listen.disabled=true;statusEl.textContent='BROWSER VOICE INPUT NOT AVAILABLE';heard.textContent='Bu brauzer ovoz tanishni qo‘llamasligi mumkin. Chrome yangilanganini tekshiring.';}
+else{
+ const rec=new SR();rec.lang='uz-UZ';rec.interimResults=false;rec.maxAlternatives=1;
+ listen.addEventListener('click',()=>{
+  try{statusEl.textContent='LISTENING...';listen.disabled=true;rec.start();}catch(e){statusEl.textContent='TRY AGAIN';listen.disabled=false;}
+ });
+ rec.onresult=e=>{
+  const text=e.results[0][0].transcript;heard.textContent=text;
+  const q=text.toLowerCase();
+  if(q.includes('salom')||q.includes('assalomu')) say('Assalomu alaykum. Sizga qanday yordam bera olaman?');
+  else if(q.includes('isming')) say('Mening ismim JARVIS. Men sizning sinov yordamchingizman.');
+  else if(q.includes('vaqt')) say('Telefoningizdagi soatga qarang. Keyingi versiyada vaqt funksiyasini qo‘shamiz.');
+  else if(q.includes('rahmat')) say('Marhamat. Yordam berishga tayyorman.');
+  else say('Buyrug‘ingizni qabul qildim: '+text+'. Hozircha men sinov rejimidaman.');
+ };
+ rec.onerror=e=>{statusEl.textContent='MICROPHONE: '+e.error;};
+ rec.onend=()=>{listen.disabled=false;if(statusEl.textContent==='LISTENING...')statusEl.textContent='VOICE SYSTEM STANDBY';};
+}
+document.getElementById('speak').addEventListener('click',()=>say(lastReply));
+</script>
+</body></html>
